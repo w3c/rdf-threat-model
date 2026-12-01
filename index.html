@@ -131,6 +131,10 @@
         <dd>This process covers any processing that an <a href="#c2-application">application</a> needs to perform on a graph (or dataset)
           to fulfill the needs of the <a href="#e2-end-user">end user</a>. This can imply read and/or write operations on the underlying graph data.
         </dd>
+        <dt id="o1-shared-vocabulary">O1 Shared Vocabulary</dt>
+        <dd>A set of IRIs (classes, properties, individuals) used by several graphs (or datasets),
+          possibly described by an RDF Schema [[RDF12-SCHEMA]] or an OWL Ontology [[OWL2-OVERVIEW]], which allows data from different sources to be meaningfully integrated.
+        </dd>
       </dl>
     </section>
 
@@ -168,7 +172,339 @@
 
     <section id="threats">
       <h2>Threats</h2>
-      TODO import here threats from various "Security &amp; Privacy Considerations" sections
+
+      <p>
+        Note that the RDF abstract data model is never used directly to convey information;
+        concrete serializations are specifically intended to do so.
+        Therefore, the data flows from <a href="#p1-serialize">P1</a> or <a href="#p4-serialize">P4</a>
+        to <a href="#p2-parse">P2</a> or <a href="#e3-developer">E3</a> are where most threats enter the system.
+      </p>
+
+      <p>
+        Each threat lists the components it affects, the analysis framework(s) used to classify it
+        (STRIDE for security threats, LINDDUN for privacy threats),
+        and the responses that address it,
+        labelled with the ERTA categories (Eliminate, Reduce, Transfer, Accept) of [[THREAT-MODELING-GUIDE]].
+      </p>
+
+      <section id="threat-index">
+        <h3>Threat Index</h3>
+        <ul>
+          <li><a href="#t1-personal-data-disclosure">T1 Disclosure of personal or sensitive data</a></li>
+          <li><a href="#t2-untrustworthy-source">T2 Untrustworthy data sources</a></li>
+          <li><a href="#t3-iri-dereferencing">T3 Dereferencing of IRIs</a></li>
+          <li><a href="#t4-interception-tampering">T4 Interception or tampering of serialized data</a></li>
+          <li><a href="#t5-misleading-strings">T5 Misleading or malicious strings presented to users</a></li>
+          <li><a href="#t6-problematic-characters">T6 Text obfuscation through problematic characters</a></li>
+          <li><a href="#t7-confusable-iris">T7 Visually confusable IRIs</a></li>
+          <li><a href="#t8-resource-exhaustion">T8 Resource exhaustion through computationally complex graphs</a></li>
+        </ul>
+      </section>
+
+      <section id="t1-personal-data-disclosure">
+        <h3>T1 Disclosure of personal or sensitive data</h3>
+        <p>
+          RDF is used to express arbitrary application data,
+          which may include personally identifiable information (PII) about <a href="#e4-data-subject">data subjects</a>,
+          or other information that could be considered sensitive.
+          Once published, such data can be retrieved by any <a href="#c2-application">application</a>
+          and integrated with data from other sources.
+          Because RDF is designed for integration (shared IRIs, <a href="#o1-shared-vocabulary">shared vocabularies</a>),
+          data about the same data subject coming from different providers can easily be linked,
+          which can enable re-identification or profiling.
+          Publishing such data may also breach the regulations applicable in the regions where the data is
+          expected to be consumed and potentially revealed (e.g.,
+          <a href="https://gdpr.eu/">GDPR</a>,
+          <a href="https://oag.ca.gov/privacy/ccpa">CCPA</a>,
+          <a href="https://termly.io/resources/infographics/privacy-laws-around-the-world/">others</a>).
+        </p>
+        <dl>
+          <dt>Affected components</dt>
+          <dd>
+            <a href="#e4-data-subject">E4 Data Subject</a>,
+            <a href="#e1-data-owner">E1 Data Owner</a>,
+            <a href="#s1-graph">S1</a> and <a href="#s3-graph">S3 Graph</a>,
+            <a href="#p1-serialize">P1</a> and <a href="#p4-serialize">P4 Serialize</a>,
+            <a href="#s2-graph">S2 Graph</a> (where data is merged),
+            <a href="#o1-shared-vocabulary">O1 Shared Vocabulary</a> (which enables linking).
+          </dd>
+          <dt>Analysis framework</dt>
+          <dd>LINDDUN (Linking, Identifying, Data disclosure, Non-compliance)
+            <br><span class="issue">according to Claude. Is that accurate? relevant?</span> </dd>
+          <dt>Responses</dt>
+          <dd>
+            <p><strong>R1 Assess publication of sensitive data [Transfer].</strong>
+              <a href="#e1-data-owner">Data owners</a> are advised to carefully consider the needs and uses of publishing such information,
+              as well as the applicable regulations.</p>
+            <p><strong>R2 Access control [Reduce].</strong>
+              <a href="#c1-data-provider">Data providers</a> should provide authorization measures to restrict access to sensitive data, when needed.</p>
+          </dd>
+        </dl>
+      </section>
+
+      <section id="t2-untrustworthy-source">
+        <h3>T2 Untrustworthy data sources</h3>
+        <p>
+          Data obtained from an inaccurate or malicious <a href="#c1-data-provider">data provider</a>
+          and merged into the <a href="#c2-application">application</a>'s graph
+          may lead to inaccurate or misleading conclusions.
+          This is amplified when the application performs inferences:
+          a few RDFS statements (e.g., <code>rdfs:subClassOf</code>, <code>rdfs:domain</code>, <code>rdfs:range</code>)
+          can affect a large number of entailed triples, including triples about resources described by other, trusted, providers.
+          The <a href="#o1-shared-vocabulary">shared vocabulary</a> itself is such a source of statements, and must be trusted as well.
+          The harm depends on the use of the data:
+          inferences of potential medical treatments would likely require different trust than inferences for trip planning.
+        </p>
+        <dl>
+          <dt>Affected components</dt>
+          <dd>
+            <a href="#c1-data-provider">C1</a> and <a href="#c3-data-provider-2">C3 Data Provider</a>,
+            <a href="#s1-graph">S1</a> and <a href="#s3-graph">S3 Graph</a>,
+            <a href="#o1-shared-vocabulary">O1 Shared Vocabulary</a>,
+            <a href="#s2-graph">S2 Graph</a>,
+            <a href="#p3-process">P3 Process</a>,
+            <a href="#e2-end-user">E2 End User</a>.
+          </dd>
+          <dt>Analysis framework</dt>
+          <dd>STRIDE (Spoofing, Tampering).
+            <br><span class="issue">according to Claude. Is that accurate? relevant?</span> </dd>
+          <dt>Responses</dt>
+          <dd>
+            <p><strong>R3 Align trust with sensitivity [Reduce].</strong>
+              Applications must align the trust in consulted resources with the sensitivity of the intended use of the data.</p>
+            <p><strong>R4 Keep track of provenance [Reduce].</strong>
+              Applications can keep data from different sources distinguishable
+              (e.g., in separate named graphs of an [=RDF dataset=]),
+              so that conclusions can be traced back to the sources that support them.</p>
+          </dd>
+        </dl>
+      </section>
+
+      <section id="t3-iri-dereferencing">
+        <h3>T3 Dereferencing of IRIs</h3>
+        <p>
+          Applications may dereference <a data-cite="RDF12-CONCEPTS#dfn-iri">IRIs</a> found in the data,
+          for example to retrieve the definition of terms of the <a href="#o1-shared-vocabulary">shared vocabulary</a>,
+          or to follow links such as <code>rdfs:seeAlso</code>.
+          Whoever controls the data, therefore, controls which requests the application makes.
+          This invokes the security considerations of the scheme of each IRI,
+          such as the privacy issues described in [[RFC9110]] Section 17 for HTTP IRIs
+          (in particular Sections 17.7 "Disclosure of Personal Information", 17.9 "Disclosure of Sensitive Information in URIs"
+          and 17.13 "Browser Fingerprinting"):
+          requests can reveal the activity of the <a href="#e2-end-user">end user</a> to third parties (tracking),
+          or reach resources that the data publisher should not have access to (e.g., on the application's internal network).
+          Inaccurate or malicious data can also lead to the dereferencing of unintended IRIs.
+        </p>
+        <dl>
+          <dt>Affected components</dt>
+          <dd>
+            <a href="#s1-graph">S1</a> and <a href="#s3-graph">S3 Graph</a> (where malicious IRIs are planted),
+            <a href="#o1-shared-vocabulary">O1 Shared Vocabulary</a>,
+            <a href="#p3-process">P3 Process</a>,
+            <a href="#c2-application">C2 Application</a>,
+            <a href="#e2-end-user">E2 End User</a>.
+          </dd>
+          <dt>Analysis framework</dt>
+          <dd>STRIDE (Information disclosure, Elevation of privilege); LINDDUN (Linking, Detecting)
+            <br><span class="issue">according to Claude. Is that accurate? relevant?</span> </dd>
+          <dt>Responses</dt>
+          <dd>
+            <p><strong>R5 Apply IRI and scheme security considerations [Transfer].</strong>
+              Applications ought to address the security issues of [[RFC3987]] Section 8 and [[RFC3986]] Section 7,
+              as well as those of the scheme of each dereferenced IRI.</p>
+            <p><strong>R6 Restrict dereferencing [Reduce].</strong>
+              Applications can limit dereferencing to trusted locations or schemes,
+              or subject it to the end user's consent.</p>
+          </dd>
+        </dl>
+      </section>
+
+      <section id="t4-interception-tampering">
+        <h3>T4 Interception or tampering of serialized data</h3>
+        <p>
+          RDF documents are usually serialized as text, and RDF itself provides no confidentiality or integrity mechanism.
+          A serialized graph can be read or modified while stored or while transmitted from its
+          <a href="#c1-data-provider">data provider</a> to an <a href="#c2-application">application</a>
+          or a <a href="#e3-developer">developer</a>.
+          Interception leads to the disclosure of the data (see <a href="#t1-personal-data-disclosure">T1</a>);
+          tampering leads to untrustworthy data (see <a href="#t2-untrustworthy-source">T2</a>).
+        </p>
+        <dl>
+          <dt>Affected components</dt>
+          <dd>
+            Data flows from <a href="#p1-serialize">P1</a> and <a href="#p4-serialize">P4 Serialize</a>
+            to <a href="#p2-parse">P2 Parse</a> and <a href="#e3-developer">E3 Developer</a>;
+            <a href="#s1-graph">S1</a> and <a href="#s3-graph">S3 Graph</a> (when stored in serialized form).
+          </dd>
+          <dt>Analysis framework</dt>
+          <dd>STRIDE (Tampering, Information disclosure)
+            <br><span class="issue">according to Claude. Is that accurate? relevant?</span> </dd>
+          <dt>Responses</dt>
+          <dd>
+            <p><strong>R7 Use generic security tools [Transfer].</strong>
+              Security tools and protocols applicable to text
+              (for example, PGP encryption, checksum validation, password-protected compression, secure transport protocols)
+              can also be used on RDF documents.
+              Security and privacy protocols ought to be imposed which reflect the sensitivity of the embedded information.</p>
+            <p><strong>R8 Sign the abstract graph [Reduce].</strong>
+              [[RDF-CANON]] makes it possible to compute a hash or signature of a graph or dataset independently of its serialization.</p>
+          </dd>
+        </dl>
+      </section>
+
+      <section id="t5-misleading-strings">
+        <h3>T5 Misleading or malicious strings presented to users</h3>
+        <p>
+          RDF can express data which is presented to users, such as RDF Schema labels and comments.
+          <a data-cite="RDF12-CONCEPTS#dfn-rdf-string">Strings</a> retrieved from untrusted RDF documents
+          may be crafted to mislead the reader,
+          or contain markup that, if rendered unescaped by the application (e.g., in an HTML page),
+          may alter the application's interface or execute code (injection).
+        </p>
+        <dl>
+          <dt>Affected components</dt>
+          <dd>
+            <a href="#s1-graph">S1</a> and <a href="#s3-graph">S3 Graph</a>,
+            <a href="#o1-shared-vocabulary">O1 Shared Vocabulary</a> (labels of terms),
+            <a href="#p3-process">P3 Process</a>,
+            <a href="#c2-application">C2 Application</a>,
+            <a href="#e2-end-user">E2 End User</a>.
+          </dd>
+          <dt>Analysis framework</dt>
+          <dd>STRIDE (Spoofing, Tampering, Elevation of privilege)
+            <br><span class="issue">according to Claude. Is that accurate? relevant?</span> </dd>
+          <dt>Responses</dt>
+          <dd>
+            <p><strong>R9 Escape and flag untrusted strings [Reduce].</strong>
+              Applications rendering strings retrieved from untrusted RDF sources,
+              or using unescaped characters,
+              ought to use warnings and other appropriate means to limit the possibility
+              that malignant strings might be used to mislead the reader.
+              The security considerations of [[RFC7303]] Section 10
+              provide additional guidance around the expression of arbitrary data and markup.</p>
+          </dd>
+        </dl>
+      </section>
+
+      <section id="t6-problematic-characters">
+        <h3>T6 Text obfuscation through problematic characters</h3>
+        <p>
+          RDF strings and IRIs can contain Unicode code points identified as problematic in Section 2.2 of [[RFC9839]],
+          such as control characters.
+          In particular, the
+          <a data-cite="RDF12-TURTLE#grammar-production-STRING_LITERAL_SINGLE_QUOTE"><code>STRING_LITERAL_SINGLE_QUOTE</code></a>,
+          <a data-cite="RDF12-TURTLE#grammar-production-STRING_LITERAL_QUOTE"><code>STRING_LITERAL_QUOTE</code></a>,
+          <a data-cite="RDF12-TURTLE#grammar-production-STRING_LITERAL_LONG_SINGLE_QUOTE"><code>STRING_LITERAL_LONG_SINGLE_QUOTE</code></a>, and
+          <a data-cite="RDF12-TURTLE#grammar-production-STRING_LITERAL_LONG_QUOTE"><code>STRING_LITERAL_LONG_QUOTE</code></a>
+          productions of Turtle (and similar productions in N-Triples, TriG and N-Quads) allow unescaped control characters.
+          When the serialized form is inspected directly, or the strings are presented through a user agent,
+          such characters may cause the presented text to be obfuscated.
+          They may also cause interoperability problems with downstream processors.
+        </p>
+        <dl>
+          <dt>Affected components</dt>
+          <dd>
+            <a href="#p1-serialize">P1</a> and <a href="#p4-serialize">P4 Serialize</a>,
+            data flow from <a href="#p1-serialize">P1</a> to <a href="#e3-developer">E3 Developer</a>,
+            <a href="#p2-parse">P2 Parse</a>,
+            <a href="#p3-process">P3 Process</a>,
+            <a href="#e2-end-user">E2 End User</a>.
+          </dd>
+          <dt>Analysis framework</dt>
+          <dd>STRIDE (Spoofing, Tampering)
+            <br><span class="issue">according to Claude. Is that accurate? relevant?</span> </dd>
+          <dt>Responses</dt>
+          <dd>
+            <p><strong>R10 Avoid or escape problematic code points [Reduce].</strong>
+              When producing RDF data for interchange, content creators are advised to consider
+              the discussion of problematic Unicode code points in Section 2.2 of [[RFC9839]],
+              and serializers can escape such characters where the syntax allows it.
+              This advice does not change which RDF strings or IRIs are permitted.</p>
+            <p><strong>R11 Make control characters visible [Reduce].</strong>
+              Tools presenting serialized RDF or RDF strings to users can render control characters in a visible form.</p>
+          </dd>
+        </dl>
+        <p class="note">
+          This threat is not really specific to RDF syntaxes;
+          it applies to any text-based format having some form of escaping.
+        </p>
+      </section>
+
+      <section id="t7-confusable-iris">
+        <h3>T7 Visually confusable IRIs</h3>
+        <p>
+          Multiple <a data-cite="RDF12-CONCEPTS#dfn-iri">IRIs</a> can have the same appearance.
+          Characters in different scripts can look similar (for instance, a Cyrillic "о" can appear similar to a Latin "o").
+          A character followed by combining characters can have the same visual representation as another character
+          (for example, LATIN SMALL LETTER "E" followed by COMBINING ACUTE ACCENT
+          has the same visual representation as LATIN SMALL LETTER "E" WITH ACUTE).
+          An attacker can use such IRIs to make data appear to use a <a href="#o1-shared-vocabulary">shared vocabulary</a>
+          or to refer to a well-known resource, while it does not.
+          As a result, a <a href="#e3-developer">developer</a> inspecting the data can be deceived,
+          and data integration in the <a href="#c2-application">application</a> can silently fail or produce wrong results.
+        </p>
+        <dl>
+          <dt>Affected components</dt>
+          <dd>
+            <a href="#s1-graph">S1</a> and <a href="#s3-graph">S3 Graph</a>,
+            <a href="#o1-shared-vocabulary">O1 Shared Vocabulary</a>,
+            <a href="#s2-graph">S2 Graph</a>,
+            <a href="#e1-data-owner">E1 Data Owner</a>,
+            <a href="#e3-developer">E3 Developer</a>,
+            <a href="#e2-end-user">E2 End User</a>.
+          </dd>
+          <dt>Analysis framework</dt>
+          <dd>STRIDE (Spoofing)
+            <br><span class="issue">according to Claude. Is that accurate? relevant?</span> </dd>
+          <dt>Responses</dt>
+          <dd>
+            <p><strong>R12 Use intended IRIs and detect confusables [Reduce].</strong>
+              Any person or application that is writing or interpreting data in RDF
+              must take care to use the IRI that matches the intended semantics, and avoid IRIs that may look similar.
+              Further information about matching visually similar characters can be found
+              in [[UNICODE-SECURITY]] and [[RFC3987]] Section 8.</p>
+          </dd>
+        </dl>
+      </section>
+
+      <section id="t8-resource-exhaustion">
+        <h3>T8 Resource exhaustion through computationally complex graphs</h3>
+        <p>
+          <a data-cite="RDF12-CONCEPTS#graph-isomorphism">Comparing</a> graphs,
+          or <a data-cite="RDF12-SEMANTICS#simple_entailment_properties">reasoning</a> with them,
+          often relies on computing <em>(sub)graph isomorphism</em>,
+          which is known to be computationally complex in the worst case.
+          Malicious graphs can be constructed (e.g., with many interconnected blank nodes)
+          to cause RDF implementations to stall or run out of memory,
+          denying service to the <a href="#e2-end-user">end user</a>.
+        </p>
+        <dl>
+          <dt>Affected components</dt>
+          <dd>
+            <a href="#c1-data-provider">C1</a> and <a href="#c3-data-provider-2">C3 Data Provider</a> (as source of the malicious graph),
+            <a href="#p3-process">P3 Process</a>,
+            <a href="#s2-graph">S2 Graph</a>,
+            <a href="#c2-application">C2 Application</a>,
+            <a href="#e2-end-user">E2 End User</a>.
+          </dd>
+          <dt>Analysis framework</dt>
+          <dd>STRIDE (Denial of service)
+            <br><span class="issue">according to Claude. Is that accurate? relevant?</span> </dd>
+          <dt>Responses</dt>
+          <dd>
+            <p><strong>R13 Bound resource consumption [Reduce].</strong>
+              Implementations processing graphs from untrusted sources are expected to provide mitigations,
+              such as limits on processing time or memory;
+              examples are given in the section on
+              <a data-cite="RDF-CANON#dataset-poisoning">Dataset Poisoning</a> in [[RDF-CANON]].</p>
+          </dd>
+        </dl>
+        <p class="note">
+          [[RDF12-CONCEPTS]] also mentions that querying graphs can involve computationally complex operations.
+          <br><span class=issue>TODO: insert reference to SPARQL Threat Model when published</span>
+        </p>
+      </section>
+
     </section>
   </body>
 </html>
