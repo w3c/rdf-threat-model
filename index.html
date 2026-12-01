@@ -25,8 +25,7 @@
   <body>
     <section id="abstract">
       <p>
-        This document describes a threat model for RDF and SPARQL.
-      </p>
+        This document describes a threat model for RDF.      </p>
     </section>
     <section id="sotd">
     </section>
@@ -35,19 +34,18 @@
       <h2>Introduction</h2>
       <p>
         This document describes a threat model for RDF.
+        It covers [[[RDF12-CONCEPTS]]] [[RDF12-CONCEPTS]],
+        [[[RDF12-SEMANTICS]]] [[RDF12-SEMANTICS]],
+        [[[RDF12-SCHEMA]]] [[RDF12-SCHEMA]],
+        and the various concrete syntaxes of RDF ([[[RDF12-TURTLE]]] [[RDF12-TURTLE]],
+        [[[RDF12-N-TRIPLES]]] [[RDF12-N-TRIPLES]],
+        [[[RDF12-TRIG]]] [[RDF12-TRIG]],
+        [[[RDF12-N-QUADS]]] [[RDF12-N-QUADS]],
+        [[[RDF12-XML]]] [[RDF12-XML]]).
+        It can also serve as a basis for threat models of other concrete syntaxes (e.g. JSON-LD [[JSON-LD11]]).
         As you can probably tell, it is very much work-in-progress.
         In this document, we use the visual languaged proposed in [[[THREAT-MODELING-GUIDE]]] [[THREAT-MODELING-GUIDE]].
-        <a href="#diagram1"></a> below present a global view of the threat model,
-        which is explained step-by-step in the following sections.      </p>
-
-      <figure id="diagram1">
-        <object data="diagrams/diagram1.svg" style="width: 80%">
-          See description in the caption.
-        </object>
-        <figcaption>
-          Global view of the threat model. See <a href="#flow-description"></a>.
-        </figcaption>
-      </figure>
+      </p>
     </section>
 
     <section id="flow-description">
@@ -92,17 +90,6 @@
       as they make use of the same <a href="o1-shared-vocabulary">shared vocabulary</a>.
       </p>
 
-      <figure id="diagram4">
-        <object data="diagrams/diagram4.svg" style="width: 80%">
-          See description in the caption.
-        </object>
-        <figcaption>
-          SPARQL-based processing
-        </figcaption>
-      </figure>
-
-      TODO description of <a href="#diagram4"></a>
-
     </section>
 
     <section id="dictionary">
@@ -144,14 +131,6 @@
         <dd>This process covers any processing that an <a href="#c2-application">application</a> needs to perform on a graph (or dataset)
           to fulfill the needs of the <a href="#e2-end-user">end user</a>. This can imply read and/or write operations on the underlying graph data.
         </dd>
-        <dt id="p5-query">P5 Query</dt>
-        <dd>TODO</dd>
-        <dt id="p6-update">P6 Update</dt>
-        <dd>TODO</dd>
-        <dt id="p7-client">P7 Client</dt>
-        <dd>TODO</dd>
-        <dt id="p8-query-update">P8 Query/Update</dt>
-        <dd>TODO</dd>
       </dl>
     </section>
 
